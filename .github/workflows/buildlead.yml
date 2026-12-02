@@ -1,0 +1,403 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: "URL to the decrypted IPA file"
+        default: ""
+        required: true
+        type: string
+      display_name:
+        description: "App Name"
+        default: "Swiftgram"
+        required: true
+        type: choice
+        options:
+          - Telegram
+          - Nicegram
+          - Swiftgram
+          - Turrit
+          - Vartagram
+          - Nagram
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build IPA
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      SDK_VERSION: '26.5'
+      ZXPI_MIN_IOS: '14.0'
+
+    steps:
+      - name: Hide Sensitive Inputs
+        uses: levibostian/action-hide-sensitive-inputs@v1
+        with:
+          exclude_inputs: display_name
+
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Resolve Bundle ID
+        id: resolve
+        env:
+          DISPLAY_NAME: ${{ inputs.display_name }}
+        run: |
+          case "$DISPLAY_NAME" in
+            "Telegram")   BUNDLE_ID="ph.telegra.Telegraph" ;;
+            "Nicegram")   BUNDLE_ID="app.nicegram" ;;
+            "Swiftgram")  BUNDLE_ID="app.swiftgram.ios" ;;
+            "Turrit")     BUNDLE_ID="com.seastar.turrit" ;;
+            "Vartagram")  BUNDLE_ID="org.cpartisans.vartagram" ;;
+            "Nagram")     BUNDLE_ID="xyz.nextalone.nagram" ;;
+            *)
+              echo "::error::Unknown app name: $DISPLAY_NAME"
+              exit 1
+              ;;
+          esac
+          echo "bundle_id=$BUNDLE_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Download and Validate IPA
+        env:
+          IPA_URL: ${{ inputs.ipa_url }}
+        run: |
+          download() {
+            rm -f "$2"
+            if wget --quiet --no-verbose --tries=3 --waitretry=2 -O "$2" "$1"; then
+              return 0
+            fi
+            echo "::warning::wget failed for $2, retrying with curl"
+            rm -f "$2"
+            curl --fail --location --silent --show-error --retry 3 --retry-delay 2 -o "$2" "$1"
+          }
+          download "$IPA_URL" telegram.ipa
+          file_type=$(file --mime-type -b telegram.ipa)
+          if [[ "$file_type" != "application/x-ios-app" && "$file_type" != "application/zip" ]]; then
+            echo "::error::Validation failed: The downloaded file is not a valid IPA. Detected type: $file_type."
+            exit 1
+          fi
+
+      - name: Get App Version
+        run: |
+          plist_entry="$(unzip -Z1 telegram.ipa | grep -m1 -E '^Payload/[^/]+\.app/Info\.plist$' || true)"
+          if [[ -z "$plist_entry" ]]; then
+            echo "::error::Could not find app bundle in Payload/"
+            exit 1
+          fi
+          plist_dir="$RUNNER_TEMP/tgplist"
+          mkdir -p "$plist_dir"
+          unzip -q -j -o telegram.ipa "$plist_entry" -d "$plist_dir"
+          version="$(plutil -extract CFBundleShortVersionString raw -o - "$plist_dir/Info.plist" | tr -d '\r\n' | tr -c 'A-Za-z0-9._+~-' '_')"
+          rm -rf "$plist_dir"
+          if [[ -z "$version" ]]; then
+            echo "::error::Could not read CFBundleShortVersionString from the IPA's Info.plist"
+            exit 1
+          fi
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Resolve Tweaks
+        run: |
+          shopt -s nullglob
+          tweaks_file="$RUNNER_TEMP/tweaks.tsv"
+          : > "$tweaks_file"
+
+          for TWEAK in Lead TGExtra iQTele; do
+            case "$TWEAK" in
+              "Lead")    files=(resources/com.w3ltyyy.lead_*.deb) ;;
+              "TGExtra") files=(resources/com.choco.tgextra_*.deb) ;;
+              "iQTele")  files=(resources/iQTele_*_rootless.deb) ;;
+            esac
+            if [[ ${#files[@]} -ne 1 ]]; then
+              echo "::error::Expected exactly one tweak file for $TWEAK in resources/, found ${#files[@]}"
+              exit 1
+            fi
+            DEB_FILE="${files[0]}"
+            case "$TWEAK" in
+              "Lead")    VERSION=$(echo "$DEB_FILE" | sed 's/.*lead_\([^_]*\).*/\1/') ;;
+              "TGExtra") VERSION=$(echo "$DEB_FILE" | sed -E 's/.*_([0-9]+\.[0-9]+\.[0-9]+)_iphoneos.*/\1/') ;;
+              "iQTele")  VERSION=$(echo "$DEB_FILE" | sed -E 's/.*iQTele_([^_]+)_rootless.*/\1/') ;;
+            esac
+            if [[ -z "$VERSION" || "$VERSION" == *"/"* ]]; then
+              echo "::error::Could not read the version from $DEB_FILE"
+              exit 1
+            fi
+            VERSION="$(printf '%s' "$VERSION" | tr -c 'A-Za-z0-9._+~-' '_')"
+            printf '%s\t%s\t%s\n' "$TWEAK" "$DEB_FILE" "$VERSION" >> "$tweaks_file"
+            echo "Selected tweak: $TWEAK → $DEB_FILE (v$VERSION)"
+          done
+
+      - name: Cache zxPluginsInject
+        id: zx_cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/zxPluginsInject.dylib
+          key: zxPluginsInject-${{ runner.os }}-v1
+
+      - name: Install Dependencies
+        if: steps.zx_cache.outputs.cache-hit != 'true'
+        run: brew install make ldid
+
+      - name: Set PATH Environment Variables
+        if: steps.zx_cache.outputs.cache-hit != 'true'
+        run: |
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+          echo "THEOS=${{ github.workspace }}/theos" >> "$GITHUB_ENV"
+
+      - name: Cache Theos
+        if: steps.zx_cache.outputs.cache-hit != 'true'
+        id: theos_cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ github.workspace }}/theos
+          key: theos-${{ runner.os }}
+
+      - name: Install Theos
+        if: steps.zx_cache.outputs.cache-hit != 'true' && steps.theos_cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --quiet --recursive https://github.com/theos/theos.git "$THEOS"
+
+      - name: Download iOS SDK
+        if: steps.zx_cache.outputs.cache-hit != 'true' && steps.theos_cache.outputs.cache-hit != 'true'
+        run: |
+          sdk_repo="$RUNNER_TEMP/iOS-SDKs"
+          git clone --quiet --depth=1 -n --filter=tree:0 https://github.com/xybp888/iOS-SDKs.git "$sdk_repo"
+          cd "$sdk_repo"
+          git sparse-checkout set --no-cone "iPhoneOS${SDK_VERSION}.sdk"
+          git checkout
+          mkdir -p "$THEOS/sdks"
+          mv "iPhoneOS${SDK_VERSION}.sdk" "$THEOS/sdks/"
+          test -d "$THEOS/sdks/iPhoneOS${SDK_VERSION}.sdk"
+          rm -rf "$sdk_repo"
+
+      - name: Clone and Build zxPluginsInject
+        if: steps.zx_cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --quiet --depth=1 --recurse-submodules https://github.com/royerlraph79/zxPluginsInject.git
+          cd zxPluginsInject && make FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless TARGET=iphone:clang:${SDK_VERSION}:${ZXPI_MIN_IOS}
+          mv .theos/obj/*.dylib ${{ github.workspace }}/zxPluginsInject.dylib
+
+      - name: Install cyan
+        run: |
+          if ! command -v cyan &> /dev/null; then
+            pipx install --force https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+          fi
+
+      - name: Inject Into IPAs
+        env:
+          DISPLAY_NAME: ${{ inputs.display_name }}
+          BUNDLE_ID: ${{ steps.resolve.outputs.bundle_id }}
+        run: |
+          shopt -s nullglob
+
+          common=("zxPluginsInject.dylib")
+          for file in resources/*.dylib; do
+            if [[ "$file" != "resources/SwiftgramPro.dylib" ]]; then
+              common+=("$file")
+            fi
+          done
+          if [ "$DISPLAY_NAME" = "Swiftgram" ]; then
+            common+=("resources/SwiftgramPro.dylib")
+          fi
+          for t in "${common[@]}"; do
+            if [[ ! -f "$t" ]]; then
+              echo "::error::Tweak file $t not found!"
+              exit 1
+            fi
+          done
+
+          ipa_list="$RUNNER_TEMP/ipa_list.txt"
+          : > "$ipa_list"
+
+          while IFS=$'\t' read -r TWEAK DEB_FILE TWEAK_VERSION; do
+            if [[ ! -f "$DEB_FILE" ]]; then
+              echo "::error::Tweak file $DEB_FILE not found!"
+              exit 1
+            fi
+            ipa_name="${DISPLAY_NAME}_${APP_VERSION}_${TWEAK}_${TWEAK_VERSION}.ipa"
+            echo "::group::Building $ipa_name"
+            cyan -i telegram.ipa \
+              -o "$ipa_name" \
+              -f "${common[@]}" "$DEB_FILE" \
+              -n "$DISPLAY_NAME" \
+              -b "$BUNDLE_ID"
+            echo "::endgroup::"
+            if [[ ! -f "$ipa_name" ]]; then
+              echo "::error::Build failed: $ipa_name was not produced"
+              exit 1
+            fi
+            echo "$ipa_name" >> "$ipa_list"
+          done < "$RUNNER_TEMP/tweaks.tsv"
+
+          echo "IPA_LIST=$ipa_list" >> "$GITHUB_ENV"
+
+      - name: Add Tweaks to Notification Extensions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$(uname -m)" == "x86_64" ]]; then cpu='amd64|x86_64|x64|universal|all'; else cpu='arm64|aarch64|universal|all'; fi
+          assets=$(gh release view --repo asdfzxcvbn/ipapatch --json assets --jq '.assets[].name')
+          asset=$(grep -iE 'darwin|macos' <<<"$assets" | grep -viE '\.(sha256|sha512|sig|asc|txt|pem|md5)$' | grep -iE "$cpu" | sed -n 1p || true)
+          if [[ -z "$asset" ]]; then
+            echo "::error::No matching ipapatch asset. Available assets:"
+            echo "$assets"
+            exit 1
+          fi
+          dl="$RUNNER_TEMP/ipapatch"; rm -rf "$dl"; mkdir -p "$dl"
+          gh release download --repo asdfzxcvbn/ipapatch --pattern "$asset" --dir "$dl"
+          case "$asset" in
+            *.tar.gz|*.tgz) tar -xzf "$dl/$asset" -C "$dl" ;;
+            *.zip) unzip -q -o "$dl/$asset" -d "$dl" ;;
+          esac
+          bin=$(find "$dl" -type f -iname 'ipapatch*' ! -name '*.tar.gz' ! -name '*.tgz' ! -name '*.zip' | sed -n 1p)
+          [[ -n "$bin" ]] || { echo "::error::ipapatch binary not found in $asset"; exit 1; }
+          chmod +x "$bin"
+          "$bin" --version || true
+
+          ext_patterns=(
+            'NotificationService*.appex/*'
+            'NotificationContent*.appex/*'
+            'TurritNotificationServiceExtension*.appex/*'
+            'TurritNotificationContentExtension*.appex/*'
+          )
+
+          while IFS= read -r ipa; do
+            case "$ipa" in
+              *_Lead_*)    dylib="Lead.dylib" ;;
+              *_TGExtra_*) dylib="TGExtra.dylib" ;;
+              *_iQTele_*)  dylib="iQTele.dylib" ;;
+              *) continue ;;
+            esac
+
+            echo "::group::Patching notification extensions in $ipa with $dylib"
+            tmp="$RUNNER_TEMP/ext_patch"; rm -rf "$tmp"; mkdir -p "$tmp"
+
+            unzip -q -j "$ipa" "Payload/*.app/Frameworks/$dylib" -d "$tmp"
+            [[ -f "$tmp/$dylib" ]] || { echo "::error::$dylib not found in $ipa"; exit 1; }
+
+            "$bin" --input "$ipa" --output "$tmp/patched.ipa" --dylib "$tmp/$dylib" --plugins-only
+            unzip -tq "$tmp/patched.ipa"
+
+            for pat in "${ext_patterns[@]}"; do
+              unzip -q -o "$tmp/patched.ipa" "Payload/*.app/PlugIns/$pat" -d "$tmp/p" || true
+            done
+            n=$(find "$tmp/p" -type d -name '*.appex' 2>/dev/null | wc -l | tr -d ' ')
+            [[ "$n" -ge 1 ]] || { echo "::error::No notification extensions found in patched IPA"; exit 1; }
+
+            cp "$ipa" "$tmp/final.ipa"
+            (cd "$tmp/p" && zip -qry "$tmp/final.ipa" Payload)
+            unzip -tq "$tmp/final.ipa"
+            mv -f "$tmp/final.ipa" "$ipa"
+            echo "Patched $n notification extension(s)"
+
+            for pat in "${ext_patterns[@]}"; do
+              unzip -q -o "$ipa" "Payload/*.app/PlugIns/$pat" -d "$tmp/v" || true
+            done
+            for a in "$tmp"/v/Payload/*.app/PlugIns/*.appex; do
+              [[ -d "$a" ]] || continue
+              exe_name=$(plutil -extract CFBundleExecutable raw "$a/Info.plist" 2>/dev/null || true)
+              libs=$(otool -L "$a/$exe_name" 2>/dev/null | tail -n +2 || true)
+              if grep -q "${dylib%.dylib}\\.dylib" <<<"$libs"; then state="$dylib linked"; else state="no $dylib"; fi
+              echo "  $(basename "$a"): $state"
+            done
+            echo "::endgroup::"
+          done < "$IPA_LIST"
+
+      - name: Create Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
+        run: |
+          slug="$(printf '%s' "$DISPLAY_NAME" | tr '[:upper:]' '[:lower:]')"
+          base_tag="${slug}-${APP_VERSION}"
+
+          existing="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')"
+          tag="$base_tag"
+          i=2
+          while printf '%s\n' "$existing" | grep -Fxq -- "$tag"; do
+            tag="${base_tag}-${i}"
+            i=$(( i + 1 ))
+          done
+
+          files=()
+          while IFS= read -r f; do
+            files+=("$f")
+          done < "$IPA_LIST"
+
+          if [[ ${#files[@]} -ne 3 ]]; then
+            echo "::error::Expected 3 IPAs to release, found ${#files[@]}"
+            exit 1
+          fi
+
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "${DISPLAY_NAME} ${APP_VERSION}" \
+            --generate-notes \
+            "${files[@]}"
+
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Update AltStore Source JSONs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+        run: |
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            case "${DISPLAY_NAME,,}" in
+              telegram|swiftgram|turrit)
+                python3 scripts/generate_altstore_repos.py --client "${DISPLAY_NAME,,}"
+                ;;
+              *)
+                echo "Skipping AltStore JSON update for ${DISPLAY_NAME}"
+                ;;
+            esac
+          elif [[ "$EVENT_NAME" == "release" ]]; then
+            context="${RELEASE_TAG} ${RELEASE_NAME}"
+            client=""
+            if [[ "$context" == *"swiftgram"* ]]; then
+              client="swiftgram"
+            elif [[ "$context" == *"turrit"* ]]; then
+              client="turrit"
+            elif [[ "$context" == *"telegram"* ]]; then
+              client="telegram"
+            fi
+            if [[ -n "$client" ]]; then
+              python3 scripts/generate_altstore_repos.py --client "$client"
+            else
+              echo "No matching Telegram/Swiftgram/Turrit client in release: $context"
+            fi
+          fi
+
+      - name: Job Summary
+        run: |
+          {
+            echo '### 🛠️ Build IPA Complete!'
+            echo
+            echo '### 🚀 Draft Release'
+            echo
+            echo "Draft release \`${RELEASE_TAG}\` has been created with these IPAs:"
+            echo
+            while IFS= read -r f; do
+              echo "- \`$f\`"
+            done < "$IPA_LIST"
+            echo
+            echo "View it here: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases"
+          } >> "$GITHUB_STEP_SUMMARY"

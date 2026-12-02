@@ -1,0 +1,247 @@
+{
+  "name": "Telegram Tweaks AIO",
+  "identifier": "com.mrdrvt99.telegram.aio",
+  "apiVersion": "v2",
+  "subtitle": "All Telegram, Swiftgram & Turrit Tweaks",
+  "description": "Combined AltStore/ESign/Feather/SideStore source for Telegram, Swiftgram, and Turrit (Lead, TGExtra, iQTele).",
+  "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Telegram.png",
+  "website": "https://github.com/mrdrvt99/Telegram",
+  "sourceURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/apps.json",
+  "apps": [
+    {
+      "name": "Telegram (Lead)",
+      "bundleIdentifier": "ph.telegra.Telegraph.lead",
+      "developerName": "Lead",
+      "subtitle": "Telegram + Lead",
+      "localizedDescription": "Telegram pre-patched with Lead.",
+      "category": "social",
+      "version": "13.5",
+      "versionDate": "2026-12-01T23:34:14Z",
+      "versionDescription": "Telegram 13.5 with Lead",
+      "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/telegram-13.5/Telegram_13.5_Lead_2.0.3.ipa",
+      "size": 94945730,
+      "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Telegram.png",
+      "tintColor": "24A1DE",
+      "screenshotURLs": [],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment",
+          "com.apple.developer.associated-domains",
+          "com.apple.developer.group-session",
+          "com.apple.developer.networking.multicast",
+          "com.apple.developer.networking.wifi-info",
+          "com.apple.developer.siri",
+          "com.apple.security.application-groups",
+          "keychain-access-groups"
+        ],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "13.5",
+          "date": "2026-12-01T23:34:14Z",
+          "localizedDescription": "Telegram 13.5 with Lead",
+          "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/telegram-13.5/Telegram_13.5_Lead_2.0.3.ipa",
+          "size": 94945730,
+          "minOSVersion": "15.0"
+        }
+      ]
+    },
+    {
+      "name": "Telegram (TGExtra)",
+      "bundleIdentifier": "ph.telegra.Telegraph.tgextra",
+      "developerName": "TGExtra",
+      "subtitle": "Telegram + TGExtra",
+      "localizedDescription": "Telegram pre-patched with TGExtra.",
+      "category": "social",
+      "version": "13.5",
+      "versionDate": "2026-12-01T23:34:14Z",
+      "versionDescription": "Telegram 13.5 with TGExtra",
+      "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/telegram-13.5/Telegram_13.5_TGExtra_1.7.10.ipa",
+      "size": 93824567,
+      "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Telegram.png",
+      "tintColor": "24A1DE",
+      "screenshotURLs": [],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment",
+          "com.apple.developer.associated-domains",
+          "com.apple.developer.group-session",
+          "com.apple.developer.networking.multicast",
+          "com.apple.developer.networking.wifi-info",
+          "com.apple.developer.siri",
+          "com.apple.security.application-groups",
+          "keychain-access-groups"
+        ],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "13.5",
+          "date": "2026-12-01T23:34:14Z",
+          "localizedDescription": "Telegram 13.5 with TGExtra",
+          "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/telegram-13.5/Telegram_13.5_TGExtra_1.7.10.ipa",
+          "size": 93824567,
+          "minOSVersion": "15.0"
+        }
+      ]
+    },
+    {
+      "name": "Telegram (iQTele)",
+      "bundleIdentifier": "ph.telegra.Telegraph.iqtele",
+      "developerName": "iQTele",
+      "subtitle": "Telegram + iQTele",
+      "localizedDescription": "Telegram pre-patched with iQTele.",
+      "category": "social",
+      "version": "13.5",
+      "versionDate": "2026-12-01T23:34:14Z",
+      "versionDescription": "Telegram 13.5 with iQTele",
+      "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/telegram-13.5/Telegram_13.5_iQTele_1.6.ipa",
+      "size": 94630189,
+      "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Telegram.png",
+      "tintColor": "24A1DE",
+      "screenshotURLs": [],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment",
+          "com.apple.developer.associated-domains",
+          "com.apple.developer.group-session",
+          "com.apple.developer.networking.multicast",
+          "com.apple.developer.networking.wifi-info",
+          "com.apple.developer.siri",
+          "com.apple.security.application-groups",
+          "keychain-access-groups"
+        ],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "13.5",
+          "date": "2026-12-01T23:34:14Z",
+          "localizedDescription": "Telegram 13.5 with iQTele",
+          "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/telegram-13.5/Telegram_13.5_iQTele_1.6.ipa",
+          "size": 94630189,
+          "minOSVersion": "15.0"
+        }
+      ]
+    },
+    {
+      "name": "Swiftgram (Lead)",
+      "bundleIdentifier": "app.swiftgram.ios.lead",
+      "developerName": "Lead",
+      "subtitle": "Swiftgram + Lead",
+      "localizedDescription": "Swiftgram pre-patched with Lead.",
+      "category": "social",
+      "version": "13.2",
+      "versionDate": "2026-12-02T00:35:28Z",
+      "versionDescription": "Swiftgram 13.2 with Lead",
+      "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/swiftgram-13.2/Swiftgram_13.2_Lead_2.0.3.ipa",
+      "size": 96707845,
+      "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Swiftgram.png",
+      "tintColor": "0088CC",
+      "screenshotURLs": [],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment",
+          "com.apple.developer.associated-domains",
+          "com.apple.developer.group-session",
+          "com.apple.developer.networking.multicast",
+          "com.apple.developer.networking.wifi-info",
+          "com.apple.developer.siri",
+          "com.apple.security.application-groups",
+          "keychain-access-groups"
+        ],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "13.2",
+          "date": "2026-12-02T00:35:28Z",
+          "localizedDescription": "Swiftgram 13.2 with Lead",
+          "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/swiftgram-13.2/Swiftgram_13.2_Lead_2.0.3.ipa",
+          "size": 96707845,
+          "minOSVersion": "15.0"
+        }
+      ]
+    },
+    {
+      "name": "Swiftgram (TGExtra)",
+      "bundleIdentifier": "app.swiftgram.ios.tgextra",
+      "developerName": "TGExtra",
+      "subtitle": "Swiftgram + TGExtra",
+      "localizedDescription": "Swiftgram pre-patched with TGExtra.",
+      "category": "social",
+      "version": "13.2",
+      "versionDate": "2026-12-02T00:35:27Z",
+      "versionDescription": "Swiftgram 13.2 with TGExtra",
+      "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/swiftgram-13.2/Swiftgram_13.2_TGExtra_1.7.10.ipa",
+      "size": 95586688,
+      "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Swiftgram.png",
+      "tintColor": "0088CC",
+      "screenshotURLs": [],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment",
+          "com.apple.developer.associated-domains",
+          "com.apple.developer.group-session",
+          "com.apple.developer.networking.multicast",
+          "com.apple.developer.networking.wifi-info",
+          "com.apple.developer.siri",
+          "com.apple.security.application-groups",
+          "keychain-access-groups"
+        ],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "13.2",
+          "date": "2026-12-02T00:35:27Z",
+          "localizedDescription": "Swiftgram 13.2 with TGExtra",
+          "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/swiftgram-13.2/Swiftgram_13.2_TGExtra_1.7.10.ipa",
+          "size": 95586688,
+          "minOSVersion": "15.0"
+        }
+      ]
+    },
+    {
+      "name": "Swiftgram (iQTele)",
+      "bundleIdentifier": "app.swiftgram.ios.iqtele",
+      "developerName": "iQTele",
+      "subtitle": "Swiftgram + iQTele",
+      "localizedDescription": "Swiftgram pre-patched with iQTele.",
+      "category": "social",
+      "version": "13.2",
+      "versionDate": "2026-12-02T00:35:28Z",
+      "versionDescription": "Swiftgram 13.2 with iQTele",
+      "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/swiftgram-13.2/Swiftgram_13.2_iQTele_1.6.ipa",
+      "size": 96392320,
+      "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Swiftgram.png",
+      "tintColor": "0088CC",
+      "screenshotURLs": [],
+      "appPermissions": {
+        "entitlements": [
+          "aps-environment",
+          "com.apple.developer.associated-domains",
+          "com.apple.developer.group-session",
+          "com.apple.developer.networking.multicast",
+          "com.apple.developer.networking.wifi-info",
+          "com.apple.developer.siri",
+          "com.apple.security.application-groups",
+          "keychain-access-groups"
+        ],
+        "privacy": {}
+      },
+      "versions": [
+        {
+          "version": "13.2",
+          "date": "2026-12-02T00:35:28Z",
+          "localizedDescription": "Swiftgram 13.2 with iQTele",
+          "downloadURL": "https://github.com/mrdrvt99/Telegram/releases/download/swiftgram-13.2/Swiftgram_13.2_iQTele_1.6.ipa",
+          "size": 96392320,
+          "minOSVersion": "15.0"
+        }
+      ]
+    }
+  ],
+  "news": []
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Turrit Tweaks",
+  "identifier": "com.mrdrvt99.turrit",
+  "apiVersion": "v2",
+  "subtitle": "Automated Turrit IPA builds",
+  "description": "AltStore/Feather/SideStore/LiveContainer source for Turrit (Lead, TGExtra, iQTele).",
+  "iconURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/assets/Turrit.png",
+  "website": "https://github.com/mrdrvt99/Telegram",
+  "sourceURL": "https://raw.githubusercontent.com/mrdrvt99/Telegram/main/turrit.json",
+  "apps": [],
+  "news": []
+}
