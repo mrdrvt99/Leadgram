@@ -55,12 +55,11 @@ TWEAKS = [
 COMMON_ENTITLEMENTS = [
     "aps-environment",
     "com.apple.developer.associated-domains",
-    "com.apple.developer.group-session",
-    "com.apple.developer.networking.multicast",
-    "com.apple.developer.networking.wifi-info",
-    "com.apple.developer.siri",
     "com.apple.security.application-groups",
     "keychain-access-groups",
+    "com.apple.developer.siri",
+    "com.apple.developer.usernotifications.time-sensitive",
+    "com.apple.developer.usernotifications.communication",
 ]
 
 
