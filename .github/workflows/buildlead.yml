@@ -360,25 +360,25 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_NAME: ${{ github.event.release.name }}
         run: |
+          sleep 3
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            case "${DISPLAY_NAME,,}" in
+            display_lower="$(printf '%s' "$DISPLAY_NAME" | tr '[:upper:]' '[:lower:]')"
+            case "$display_lower" in
               telegram|swiftgram|turrit)
-                python3 scripts/generate_altstore_repos.py --client "${DISPLAY_NAME,,}"
+                python3 scripts/generate_altstore_repos.py --client "$display_lower"
                 ;;
               *)
                 echo "Skipping AltStore JSON update for ${DISPLAY_NAME}"
                 ;;
             esac
           elif [[ "$EVENT_NAME" == "release" ]]; then
-            context="${RELEASE_TAG} ${RELEASE_NAME}"
+            context="$(printf '%s %s' "$RELEASE_TAG" "$RELEASE_NAME" | tr '[:upper:]' '[:lower:]')"
             client=""
-            if [[ "$context" == *"swiftgram"* ]]; then
-              client="swiftgram"
-            elif [[ "$context" == *"turrit"* ]]; then
-              client="turrit"
-            elif [[ "$context" == *"telegram"* ]]; then
-              client="telegram"
-            fi
+            case "$context" in
+              *swiftgram*) client="swiftgram" ;;
+              *turrit*)    client="turrit" ;;
+              *telegram*)  client="telegram" ;;
+            esac
             if [[ -n "$client" ]]; then
               python3 scripts/generate_altstore_repos.py --client "$client"
             else
