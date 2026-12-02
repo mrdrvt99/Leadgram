@@ -386,6 +386,23 @@ jobs:
             fi
           fi
 
+      - name: Commit and Push AltStore JSONs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add telegram.json swiftgram.json turrit.json apps.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(altstore): update ${DISPLAY_NAME} JSON"
+            git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to AltStore JSON files."
+          fi
+
       - name: Job Summary
         run: |
           {
