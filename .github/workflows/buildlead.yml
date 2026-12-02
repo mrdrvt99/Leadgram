@@ -365,7 +365,7 @@ jobs:
             display_lower="$(printf '%s' "$DISPLAY_NAME" | tr '[:upper:]' '[:lower:]')"
             case "$display_lower" in
               telegram|swiftgram|turrit)
-                python3 scripts/generate_altstore_repos.py --client "$display_lower"
+                python3 scripts/altstore_repos.py --client "$display_lower"
                 ;;
               *)
                 echo "Skipping AltStore JSON update for ${DISPLAY_NAME}"
@@ -380,7 +380,7 @@ jobs:
               *telegram*)  client="telegram" ;;
             esac
             if [[ -n "$client" ]]; then
-              python3 scripts/generate_altstore_repos.py --client "$client"
+              python3 scripts/altstore_repos.py --client "$client"
             else
               echo "No matching Telegram/Swiftgram/Turrit client in release: $context"
             fi
