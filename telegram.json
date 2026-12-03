@@ -32,7 +32,8 @@
           "com.apple.developer.networking.wifi-info",
           "com.apple.developer.siri",
           "com.apple.security.application-groups",
-          "keychain-access-groups"
+          "keychain-access-groups",
+		  "get-task-allow"
         ],
         "privacy": {}
       },
@@ -71,7 +72,8 @@
           "com.apple.developer.networking.wifi-info",
           "com.apple.developer.siri",
           "com.apple.security.application-groups",
-          "keychain-access-groups"
+          "keychain-access-groups",
+		  "get-task-allow"
         ],
         "privacy": {}
       },
@@ -110,7 +112,8 @@
           "com.apple.developer.networking.wifi-info",
           "com.apple.developer.siri",
           "com.apple.security.application-groups",
-          "keychain-access-groups"
+          "keychain-access-groups",
+		  "get-task-allow"
         ],
         "privacy": {}
       },
