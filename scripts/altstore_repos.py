@@ -60,6 +60,7 @@ COMMON_ENTITLEMENTS = [
     "com.apple.developer.siri",
     "com.apple.developer.usernotifications.time-sensitive",
     "com.apple.developer.usernotifications.communication",
+    "get-task-allow",
 ]
 
 
