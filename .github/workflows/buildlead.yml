@@ -324,15 +324,7 @@ jobs:
           DISPLAY_NAME: ${{ inputs.display_name }}
         run: |
           slug="$(printf '%s' "$DISPLAY_NAME" | tr '[:upper:]' '[:lower:]')"
-          base_tag="${slug}-${APP_VERSION}"
-
-          existing="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1000 --json tagName --jq '.[].tagName')"
-          tag="$base_tag"
-          i=2
-          while printf '%s\n' "$existing" | grep -Fxq -- "$tag"; do
-            tag="${base_tag}-${i}"
-            i=$(( i + 1 ))
-          done
+          tag="${slug}-${APP_VERSION}"
 
           files=()
           while IFS= read -r f; do
@@ -342,6 +334,12 @@ jobs:
           if [[ ${#files[@]} -ne 3 ]]; then
             echo "::error::Expected 3 IPAs to release, found ${#files[@]}"
             exit 1
+          fi
+
+          # Replace existing release (and its tag) if present
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag exists, deleting it"
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
           fi
 
           gh release create "$tag" \
