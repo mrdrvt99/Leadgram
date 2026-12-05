@@ -336,10 +336,16 @@ jobs:
             exit 1
           fi
 
-          # Replace existing release (and its tag) if present
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag exists, deleting it"
-            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$tag\") | .id" |
+          while read -r id; do
+            echo "Deleting existing release $id for $tag"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done
+
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "Deleting stale tag $tag"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag"
           fi
 
           gh release create "$tag" \
@@ -406,7 +412,7 @@ jobs:
           {
             echo '### 🛠️ Build IPA Complete!'
             echo
-            echo '### 🚀 Draft Release'
+            echo '### 🚀 Release'
             echo
             echo "Draft release \`${RELEASE_TAG}\` has been created with these IPAs:"
             echo
